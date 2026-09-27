@@ -21,6 +21,9 @@ data class ParsedWords(
  *     ключ = key, clue     (несколько переводов)
  *     # строки с решёткой и пустые строки пропускаются
  *
+ * Если русских слов в файле нет совсем (например, список антонимов «stop — go»),
+ * парой становятся два английских слова, разделённые запятой или тире.
+ *
  * Где русский, а где английский, определяем по буквам (кириллица или латиница),
  * поэтому разделитель может быть любым: запятая, точка с запятой, табуляция,
  * тире, знак «=», «|» или просто пробел.
@@ -46,13 +49,36 @@ fun parseWordList(text: String): ParsedWords {
 
         val ruText = ruParts.joinToString(", ").cleanEdges()
         val enText = enParts.joinToString(", ").cleanEdges()
-        if (ruText.isEmpty() || enText.isEmpty()) {
-            skipped++
-        } else {
+
+        if (ruText.isNotEmpty() && enText.isNotEmpty()) {
             words += WordPair(id = words.size, ru = ruText, en = enText)
+            continue
+        }
+
+        // Список, где русского нет совсем: пара из двух английских слов, например антонимы «stop — go».
+        // Слева окажется первое слово строки, справа — второе.
+        val englishPair = if (ruText.isEmpty()) splitPairWithoutRussian(line) else null
+        if (englishPair != null) {
+            words += WordPair(id = words.size, ru = englishPair.first, en = englishPair.second)
+        } else {
+            skipped++
         }
     }
     return ParsedWords(words, skipped)
+}
+
+/**
+ * Разбирает строку, в которой нет русских слов: «stop — go», «big, small».
+ * Нужен явный разделитель или ровно два слова, иначе словосочетание не отличить от пары.
+ */
+private fun splitPairWithoutRussian(line: String): Pair<String, String>? {
+    val parts = line.split(PART_SEPARATORS).map { it.cleanEdges() }.filter { it.isNotEmpty() }
+    if (parts.size >= 2) return parts.first() to parts.drop(1).joinToString(", ")
+
+    val tokens = line.split(WHITESPACE).filter { it.isNotBlank() }
+    if (tokens.size == 2) return tokens[0].cleanEdges() to tokens[1].cleanEdges()
+
+    return null
 }
 
 /**
