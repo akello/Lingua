@@ -37,6 +37,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ru.lingua.app.game.FallSpeed
 import ru.lingua.app.game.PARENT_HOLD_MS
 import ru.lingua.app.game.Progress
 import ru.lingua.app.game.RANKS
@@ -48,7 +49,13 @@ import ru.lingua.app.game.nextRank
  * Удержание 3 секунды — скрытый раздел для родителей.
  */
 @Composable
-fun ProfileCard(progress: Progress, onReset: () -> Unit, modifier: Modifier = Modifier) {
+fun ProfileCard(
+    progress: Progress,
+    fallSpeed: FallSpeed,
+    onFallSpeedChange: (FallSpeed) -> Unit,
+    onReset: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var showRanks by remember { mutableStateOf(false) }
     var showParent by remember { mutableStateOf(false) }
 
@@ -110,7 +117,13 @@ fun ProfileCard(progress: Progress, onReset: () -> Unit, modifier: Modifier = Mo
         RanksDialog(progress = progress, onDismiss = { showRanks = false })
     }
     if (showParent) {
-        ParentDialog(progress = progress, onReset = onReset, onDismiss = { showParent = false })
+        ParentDialog(
+            progress = progress,
+            fallSpeed = fallSpeed,
+            onFallSpeedChange = onFallSpeedChange,
+            onReset = onReset,
+            onDismiss = { showParent = false },
+        )
     }
 }
 

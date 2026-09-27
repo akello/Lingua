@@ -8,6 +8,16 @@ enum class WordSource {
 }
 
 /**
+ * Что за пары лежат в файле. Тип задаётся первой строкой-комментарием,
+ * например «# тип: антонимы». Без пометки это обычный список «слово — перевод».
+ */
+enum class WordListType {
+    Translation,
+    Antonyms,
+    Synonyms,
+}
+
+/**
  * Список слов (один txt-файл).
  * id — имя файла, title — название для экрана, url — откуда скачивать (null у встроенных).
  */
@@ -26,6 +36,7 @@ data class LoadedWords(
     val words: List<WordPair>,
     val source: WordSource,
     val skippedLines: Int = 0,
+    val type: WordListType = WordListType.Translation,
 )
 
 /**

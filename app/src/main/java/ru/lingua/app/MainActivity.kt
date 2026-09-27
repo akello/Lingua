@@ -13,6 +13,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ru.lingua.app.ui.baskets.BasketsScreen
+import ru.lingua.app.ui.baskets.BasketsViewModel
 import ru.lingua.app.ui.game.LevelUpDialog
 import ru.lingua.app.ui.lists.ListsScreen
 import ru.lingua.app.ui.lists.ListsViewModel
@@ -41,7 +43,9 @@ private fun LinguaNavigation() {
     val repository = app.repository
     val progressRepository = app.progressRepository
 
+    val settingsRepository = app.settingsRepository
     val progress by progressRepository.progress.collectAsStateWithLifecycle()
+    val fallSpeed by settingsRepository.fallSpeed.collectAsStateWithLifecycle()
     val levelUp by progressRepository.levelUp.collectAsStateWithLifecycle()
 
     val listsViewModel = viewModel { ListsViewModel(repository) }
@@ -49,15 +53,25 @@ private fun LinguaNavigation() {
 
     // id открытого списка (имя файла). rememberSaveable — чтобы пережить поворот экрана.
     var openedListId by rememberSaveable { mutableStateOf<String?>(null) }
+    var basketsOpen by rememberSaveable { mutableStateOf(false) }
     var openedModeName by rememberSaveable { mutableStateOf(ExerciseMode.Matching.name) }
     val openedList = listsState.lists.find { it.id == openedListId }
     val openedMode = ExerciseMode.valueOf(openedModeName)
 
-    if (openedList == null) {
+    if (basketsOpen) {
+        val basketsViewModel = viewModel {
+            BasketsViewModel(repository, progressRepository, settingsRepository, app.speaker)
+        }
+        BackHandler { basketsOpen = false }
+        BasketsScreen(viewModel = basketsViewModel, onBack = { basketsOpen = false })
+    } else if (openedList == null) {
         ListsScreen(
             viewModel = listsViewModel,
             progress = progress,
+            fallSpeed = fallSpeed,
+            onFallSpeedChange = settingsRepository::setFallSpeed,
             onResetProgress = progressRepository::reset,
+            onOpenBaskets = { basketsOpen = true },
             onListClick = { list, mode ->
                 openedModeName = mode.name
                 openedListId = list.id
@@ -69,7 +83,7 @@ private fun LinguaNavigation() {
             MatchingViewModel(
                 repository,
                 progressRepository,
-                app.settingsRepository,
+                settingsRepository,
                 app.speaker,
                 openedList,
                 openedMode,

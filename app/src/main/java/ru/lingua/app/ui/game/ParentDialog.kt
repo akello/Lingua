@@ -2,9 +2,14 @@ package ru.lingua.app.ui.game
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -15,8 +20,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import ru.lingua.app.game.FallSpeed
 import ru.lingua.app.game.Progress
 import kotlin.random.Random
 
@@ -28,8 +35,15 @@ private enum class ParentStep { Gate, Stats, ConfirmReset }
  * 2. Статистика и кнопка сброса.
  * 3. Подтверждение сброса.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ParentDialog(progress: Progress, onReset: () -> Unit, onDismiss: () -> Unit) {
+fun ParentDialog(
+    progress: Progress,
+    fallSpeed: FallSpeed,
+    onFallSpeedChange: (FallSpeed) -> Unit,
+    onReset: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     var step by remember { mutableStateOf(ParentStep.Gate) }
 
     when (step) {
@@ -48,6 +62,18 @@ fun ParentDialog(progress: Progress, onReset: () -> Unit, onDismiss: () -> Unit)
                     Text("Ошибок: ${progress.totalWrong} (точность $accuracy%)")
                     Text("Раундов пройдено: ${progress.roundsCompleted}, без ошибок: ${progress.perfectRounds}")
                     Text("Лучшая серия подряд: ${progress.bestStreak}")
+
+                    Spacer(Modifier.height(8.dp))
+                    Text("Скорость падения в игре «Корзины»:")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FallSpeed.entries.forEach { speed ->
+                            FilterChip(
+                                selected = speed == fallSpeed,
+                                onClick = { onFallSpeedChange(speed) },
+                                label = { Text(speed.title) },
+                            )
+                        }
+                    }
                 }
             },
             confirmButton = {

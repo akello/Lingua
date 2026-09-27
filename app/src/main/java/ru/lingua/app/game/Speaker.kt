@@ -39,6 +39,20 @@ class Speaker(context: Context) {
         _isReady.value = ok
     }
 
+    /** Произносит несколько слов подряд, например обе половины пары. */
+    fun speakAll(vararg texts: String) {
+        if (_isReady.value == null) configure()
+        if (_isReady.value != true) return
+        var first = true
+        for (text in texts) {
+            val word = text.substringBefore(",").trim()
+            if (word.isEmpty()) continue
+            val mode = if (first) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+            engine?.speak(word, mode, null, word)
+            first = false
+        }
+    }
+
     /** Произносит слово. Если переводов несколько («key, clue»), читает первый. */
     fun speak(text: String) {
         if (_isReady.value == null) configure()

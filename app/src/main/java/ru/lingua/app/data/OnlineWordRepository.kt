@@ -87,7 +87,7 @@ class OnlineWordRepository(private val context: Context) : WordRepository {
                 val parsed = parseWordList(decodeText(bytes))
                 if (parsed.words.size < 2) throw IOException("В файле слишком мало слов: ${parsed.words.size}")
                 cacheFile.writeBytes(bytes)
-                return@withContext LoadedWords(parsed.words, WordSource.Online, parsed.skippedLines)
+                return@withContext LoadedWords(parsed.words, WordSource.Online, parsed.skippedLines, parsed.type)
             } catch (e: Exception) {
                 Log.w(TAG, "Не удалось скачать ${list.id}: ${e.message}")
             }
@@ -97,7 +97,7 @@ class OnlineWordRepository(private val context: Context) : WordRepository {
         if (cacheFile.exists()) {
             val parsed = parseWordList(decodeText(cacheFile.readBytes()))
             if (parsed.words.size >= 2) {
-                return@withContext LoadedWords(parsed.words, WordSource.Cache, parsed.skippedLines)
+                return@withContext LoadedWords(parsed.words, WordSource.Cache, parsed.skippedLines, parsed.type)
             }
         }
 
@@ -106,7 +106,7 @@ class OnlineWordRepository(private val context: Context) : WordRepository {
         if (builtin) {
             val bytes = context.assets.open("$ASSETS_FOLDER/${list.id}").use { it.readBytes() }
             val parsed = parseWordList(decodeText(bytes))
-            return@withContext LoadedWords(parsed.words, WordSource.Builtin, parsed.skippedLines)
+            return@withContext LoadedWords(parsed.words, WordSource.Builtin, parsed.skippedLines, parsed.type)
         }
 
         throw IOException("Нет интернета, а этот список ещё ни разу не скачивался")

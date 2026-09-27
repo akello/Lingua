@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.lingua.app.data.WordListInfo
+import ru.lingua.app.game.FallSpeed
 import ru.lingua.app.game.Progress
 import ru.lingua.app.ui.common.AboutDialog
 import ru.lingua.app.ui.common.ErrorView
@@ -52,7 +53,10 @@ import ru.lingua.app.ui.matching.ExerciseMode
 fun ListsScreen(
     viewModel: ListsViewModel,
     progress: Progress,
+    fallSpeed: FallSpeed,
+    onFallSpeedChange: (FallSpeed) -> Unit,
     onResetProgress: () -> Unit,
+    onOpenBaskets: () -> Unit,
     onListClick: (WordListInfo, ExerciseMode) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -88,7 +92,27 @@ fun ListsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
-                    ProfileCard(progress = progress, onReset = onResetProgress)
+                    ProfileCard(
+                        progress = progress,
+                        fallSpeed = fallSpeed,
+                        onFallSpeedChange = onFallSpeedChange,
+                        onReset = onResetProgress,
+                    )
+                }
+                item {
+                    // Игра по всем спискам сразу
+                    ElevatedCard(
+                        onClick = onOpenBaskets,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text("🧺 Корзины", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "Лови падающие пары: антонимы, синонимы или не пара",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
                 }
                 item {
                     Text(

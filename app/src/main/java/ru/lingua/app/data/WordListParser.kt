@@ -8,7 +8,8 @@ import java.nio.charset.CodingErrorAction
 /** Результат разбора txt-файла. */
 data class ParsedWords(
     val words: List<WordPair>,
-    val skippedLines: Int,   // строки, где не нашлось и русского, и английского
+    val skippedLines: Int,      // строки, где не нашлось и русского, и английского
+    val type: WordListType,     // что за пары в файле: перевод, антонимы или синонимы
 )
 
 /**
@@ -31,10 +32,15 @@ data class ParsedWords(
 fun parseWordList(text: String): ParsedWords {
     val words = mutableListOf<WordPair>()
     var skipped = 0
+    var type = WordListType.Translation
 
     for (rawLine in text.lines()) {
         val line = rawLine.trim()
-        if (line.isEmpty() || line.startsWith("#")) continue
+        if (line.isEmpty()) continue
+        if (line.startsWith("#")) {
+            typeFromComment(line)?.let { type = it }
+            continue
+        }
 
         val ruParts = mutableListOf<String>()
         val enParts = mutableListOf<String>()
@@ -64,7 +70,22 @@ fun parseWordList(text: String): ParsedWords {
             skipped++
         }
     }
-    return ParsedWords(words, skipped)
+    return ParsedWords(words, skipped, type)
+}
+
+/**
+ * Ищет в строке-комментарии пометку вида «# тип: антонимы».
+ * Понимает и русские, и английские названия.
+ */
+private fun typeFromComment(line: String): WordListType? {
+    val text = line.removePrefix("#").lowercase()
+    if (!text.contains("тип") && !text.contains("type")) return null
+    return when {
+        text.contains("антоним") || text.contains("antonym") -> WordListType.Antonyms
+        text.contains("синоним") || text.contains("synonym") -> WordListType.Synonyms
+        text.contains("перевод") || text.contains("translation") -> WordListType.Translation
+        else -> null
+    }
 }
 
 /**
