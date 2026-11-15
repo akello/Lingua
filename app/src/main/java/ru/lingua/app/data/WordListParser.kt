@@ -117,7 +117,7 @@ fun decodeText(bytes: ByteArray): String {
     } catch (e: CharacterCodingException) {
         String(bytes, Charset.forName("windows-1251"))
     }
-    return text.removePrefix("﻿") // невидимая метка BOM в начале файла
+    return text.removePrefix("\uFEFF") // невидимая метка BOM в начале файла
 }
 
 // Разделители между частями строки: , ; | = табуляция, а также тире (длинное — всегда, дефис — только с пробелами вокруг)

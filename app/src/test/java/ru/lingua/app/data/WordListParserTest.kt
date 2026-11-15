@@ -43,6 +43,12 @@ class WordListParserTest {
     }
 
     @Test
+    fun stripsLeadingUtf8ByteOrderMark() {
+        val text = "# тип: синонимы"
+        assertEquals(text, decodeText(("\uFEFF" + text).toByteArray()))
+    }
+
+    @Test
     fun bundledDictionariesSupportBothBasketCategories() {
         val files = File("src/main/assets/lists").listFiles { file -> file.extension == "txt" }.orEmpty()
         val parsed = files.map { file -> file.name to parseWordList(decodeText(file.readBytes())) }
