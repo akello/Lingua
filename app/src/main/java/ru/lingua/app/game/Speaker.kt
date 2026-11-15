@@ -1,6 +1,8 @@
 package ru.lingua.app.game
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -9,7 +11,7 @@ import java.util.Locale
 
 /**
  * Произносит английские слова встроенным в Android синтезатором речи.
- * Ничего скачивать не нужно: голос уже есть в системе (Android Speech Services).
+ * Доступность английского голоса зависит от настроек устройства.
  */
 class Speaker(context: Context) {
 
@@ -17,48 +19,36 @@ class Speaker(context: Context) {
     private val _isReady = MutableStateFlow<Boolean?>(null)
     val isReady: StateFlow<Boolean?> = _isReady.asStateFlow()
 
-    private var engine: TextToSpeech? = null
-    private var engineStarted = false
-
-    init {
-        engine = TextToSpeech(context.applicationContext) { status ->
-            engineStarted = status == TextToSpeech.SUCCESS
-            configure()
-        }
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val engine = TextToSpeech(context.applicationContext) { status ->
+        // Колбэк может сработать до того, как конструктор вернёт экземпляр TextToSpeech.
+        mainHandler.post { configure(status) }
     }
 
-    private fun configure() {
-        val tts = engine ?: return // ответ пришёл слишком рано — настроим при первом слове
-        if (!engineStarted) {
-            _isReady.value = false
-            return
+    private fun configure(status: Int) {
+        val result = if (status == TextToSpeech.SUCCESS) {
+            engine.setLanguage(Locale.US)
+        } else {
+            TextToSpeech.LANG_NOT_SUPPORTED
         }
-        val result = tts.setLanguage(Locale.US)
-        val ok = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
-        if (ok) tts.setSpeechRate(0.9f) // чуть медленнее обычного, чтобы ребёнку было понятнее
-        _isReady.value = ok
+        val available = result >= TextToSpeech.LANG_AVAILABLE
+        if (available) engine.setSpeechRate(0.9f)
+        _isReady.value = available
     }
 
     /** Произносит несколько слов подряд, например обе половины пары. */
     fun speakAll(vararg texts: String) {
-        if (_isReady.value == null) configure()
         if (_isReady.value != true) return
         var first = true
         for (text in texts) {
             val word = text.substringBefore(",").trim()
             if (word.isEmpty()) continue
             val mode = if (first) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
-            engine?.speak(word, mode, null, word)
+            engine.speak(word, mode, null, word)
             first = false
         }
     }
 
     /** Произносит слово. Если переводов несколько («key, clue»), читает первый. */
-    fun speak(text: String) {
-        if (_isReady.value == null) configure()
-        if (_isReady.value != true) return
-        val word = text.substringBefore(",").trim()
-        if (word.isEmpty()) return
-        engine?.speak(word, TextToSpeech.QUEUE_FLUSH, null, word)
-    }
+    fun speak(text: String) = speakAll(text)
 }

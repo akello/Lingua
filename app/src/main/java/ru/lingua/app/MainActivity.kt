@@ -11,6 +11,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.lingua.app.ui.baskets.BasketsScreen
@@ -36,6 +39,15 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Раунды можно продолжить с главного экрана, а сброс очищает и сохранённые раунды. */
+private class ExerciseViewModels : ViewModel(), ViewModelStoreOwner {
+    override val viewModelStore = ViewModelStore()
+
+    override fun onCleared() {
+        viewModelStore.clear()
+    }
+}
+
 /** Переходы между экранами: список списков → упражнение → назад. */
 @Composable
 private fun LinguaNavigation() {
@@ -48,6 +60,7 @@ private fun LinguaNavigation() {
     val fallSpeed by settingsRepository.fallSpeed.collectAsStateWithLifecycle()
     val levelUp by progressRepository.levelUp.collectAsStateWithLifecycle()
 
+    val exercises = viewModel { ExerciseViewModels() }
     val listsViewModel = viewModel { ListsViewModel(repository) }
     val listsState by listsViewModel.state.collectAsStateWithLifecycle()
 
@@ -59,18 +72,21 @@ private fun LinguaNavigation() {
     val openedMode = ExerciseMode.valueOf(openedModeName)
 
     if (basketsOpen) {
-        val basketsViewModel = viewModel {
+        val basketsViewModel = viewModel(viewModelStoreOwner = exercises) {
             BasketsViewModel(repository, progressRepository, settingsRepository, app.speaker)
         }
         BackHandler { basketsOpen = false }
-        BasketsScreen(viewModel = basketsViewModel, onBack = { basketsOpen = false })
+        BasketsScreen(viewModel = basketsViewModel, isDialogOpen = levelUp != null, onBack = { basketsOpen = false })
     } else if (openedList == null) {
         ListsScreen(
             viewModel = listsViewModel,
             progress = progress,
             fallSpeed = fallSpeed,
             onFallSpeedChange = settingsRepository::setFallSpeed,
-            onResetProgress = progressRepository::reset,
+            onResetProgress = {
+                exercises.viewModelStore.clear()
+                progressRepository.reset()
+            },
             onOpenBaskets = { basketsOpen = true },
             onListClick = { list, mode ->
                 openedModeName = mode.name
@@ -79,7 +95,7 @@ private fun LinguaNavigation() {
         )
     } else {
         // У каждого списка своя ViewModel (key), поэтому прогресс в разных списках не смешивается
-        val matchingViewModel = viewModel(key = "exercise:$openedModeName:${openedList.id}") {
+        val matchingViewModel = viewModel(viewModelStoreOwner = exercises, key = "exercise:$openedModeName:${openedList.id}") {
             MatchingViewModel(
                 repository,
                 progressRepository,

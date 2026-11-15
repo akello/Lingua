@@ -94,12 +94,14 @@ private fun typeFromComment(line: String): WordListType? {
  */
 private fun splitPairWithoutRussian(line: String): Pair<String, String>? {
     val parts = line.split(PART_SEPARATORS).map { it.cleanEdges() }.filter { it.isNotEmpty() }
-    if (parts.size >= 2) return parts.first() to parts.drop(1).joinToString(", ")
+    if (parts.size >= 2) {
+        if (parts.any { !it.hasLatin() }) return null
+        return parts.first() to parts.drop(1).joinToString(", ")
+    }
 
-    val tokens = line.split(WHITESPACE).filter { it.isNotBlank() }
-    if (tokens.size == 2) return tokens[0].cleanEdges() to tokens[1].cleanEdges()
-
-    return null
+    val tokens = line.split(WHITESPACE).map { it.cleanEdges() }
+    if (tokens.size != 2 || tokens.any { !it.hasLatin() }) return null
+    return tokens[0] to tokens[1]
 }
 
 /**

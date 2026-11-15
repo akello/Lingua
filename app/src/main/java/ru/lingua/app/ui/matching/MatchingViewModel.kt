@@ -2,6 +2,8 @@ package ru.lingua.app.ui.matching
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -78,15 +80,19 @@ class MatchingViewModel(
     private var allWords: List<WordPair> = emptyList()
     private var queue: ArrayDeque<WordPair> = ArrayDeque()
     private var eventCounter = 0L
+    private var loadJob: Job? = null
+    private var wrongAnswerJob: Job? = null
 
     init {
         load()
     }
 
     fun load() {
+        loadJob?.cancel()
+        wrongAnswerJob?.cancel()
         _state.value = MatchingUiState(isLoading = true)
         queue = ArrayDeque()
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             try {
                 val loaded = repository.loadWords(list)
                 allWords = loaded.words
@@ -96,6 +102,8 @@ class MatchingViewModel(
                     _state.update { it.copy(source = loaded.source, skippedLines = loaded.skippedLines) }
                     nextRound()
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _state.value = MatchingUiState(isLoading = false, error = "Не удалось загрузить слова: ${e.message}")
             }
@@ -150,7 +158,8 @@ class MatchingViewModel(
             return
         }
         // В режиме «Слушай и выбирай» нажатие на скрытую карточку произносит слово
-        if (!isLeft && mode == ExerciseMode.Listening) {
+        val playedPrompt = !isLeft && mode == ExerciseMode.Listening
+        if (playedPrompt) {
             say(s, pairId, force = true)
         }
 
@@ -167,11 +176,15 @@ class MatchingViewModel(
             return
         }
 
-        if (left == right) onCorrect(newState, left) else onWrong(newState, left, right)
+        if (left == right) {
+            onCorrect(newState, left, playedPrompt)
+        } else {
+            onWrong(newState, left, right)
+        }
     }
 
-    private fun onCorrect(s: MatchingUiState, pairId: Int) {
-        say(s, pairId)
+    private fun onCorrect(s: MatchingUiState, pairId: Int, playedPrompt: Boolean) {
+        if (!playedPrompt) say(s, pairId)
         val streak = s.streak + 1
         val delta = progressRepository.addCorrect(streak, s.starMultiplier)
         val text = if (streak >= 3) "+$delta 🔥$streak" else "+$delta"
@@ -207,7 +220,7 @@ class MatchingViewModel(
             streak = 0,
             scoreEvent = if (lost > 0) ScoreEvent(++eventCounter, "−$lost", positive = false) else s.scoreEvent,
         )
-        viewModelScope.launch {
+        wrongAnswerJob = viewModelScope.launch {
             delay(700)
             _state.update {
                 it.copy(wrongLeft = null, wrongRight = null, selectedLeft = null, selectedRight = null)

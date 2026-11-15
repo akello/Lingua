@@ -3,13 +3,18 @@ package ru.lingua.app.data
 import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /**
  * Загружает списки слов из папки на GitHub.
@@ -17,39 +22,47 @@ import java.net.URL
  * Для всего действует один порядок:
  * 1. Скачиваем из интернета. Получилось — сохраняем копию на телефоне.
  * 2. Не получилось — берём копию, сохранённую в прошлый раз.
- * 3. Копии нет — берём встроенные файлы из app/src/main/assets/lists.
+ * 3. Копии нет — берём встроенный файл. Встроенные списки всегда есть в каталоге.
  */
 class OnlineWordRepository(private val context: Context) : WordRepository {
 
-    private val cacheDir = File(context.filesDir, "lists").apply { mkdirs() }
+    private val cacheDir = File(context.filesDir, "lists")
     private val indexFile = File(context.filesDir, "lists_index.json")
 
     // ---------- Какие списки есть ----------
 
     override suspend fun loadLists(): LoadedLists = withContext(Dispatchers.IO) {
-        // 1. Спрашиваем у GitHub, какие файлы лежат в папке
-        try {
-            val lists = fetchListsFromGitHub()
-            if (lists.isEmpty()) throw IOException("В папке $LISTS_FOLDER нет .txt-файлов")
-            indexFile.writeText(listsToJson(lists))
-            return@withContext LoadedLists(lists, WordSource.Online)
-        } catch (e: Exception) {
-            Log.w(TAG, "Не удалось получить списки: ${e.message}")
+        val builtin = builtinLists()
+        val online = try {
+            fetchListsFromGitHub()
+        } catch (e: IOException) {
+            Log.w(TAG, "Не удалось получить списки", e)
+            emptyList()
+        } catch (e: JSONException) {
+            Log.w(TAG, "GitHub вернул неверный каталог", e)
+            emptyList()
+        }
+        currentCoroutineContext().ensureActive()
+        if (online.isNotEmpty()) {
+            saveCache(indexFile, listsToJson(online).toByteArray())
+            return@withContext LoadedLists(mergeLists(online, builtin), WordSource.Online)
         }
 
-        // 2. Сохранённый в прошлый раз перечень
-        try {
-            if (indexFile.exists()) {
-                val lists = listsFromJson(indexFile.readText())
-                if (lists.isNotEmpty()) return@withContext LoadedLists(lists, WordSource.Cache)
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "Сохранённый перечень повреждён: ${e.message}")
+        val cached = try {
+            if (indexFile.exists()) listsFromJson(indexFile.readText()) else emptyList()
+        } catch (e: IOException) {
+            Log.w(TAG, "Не удалось прочитать сохранённый каталог", e)
+            emptyList()
+        } catch (e: JSONException) {
+            Log.w(TAG, "Сохранённый каталог повреждён", e)
+            emptyList()
         }
-
-        // 3. Встроенные списки
-        LoadedLists(builtinLists(), WordSource.Builtin)
+        val source = if (cached.isEmpty()) WordSource.Builtin else WordSource.Cache
+        LoadedLists(mergeLists(cached, builtin), source)
     }
+
+    private fun mergeLists(preferred: List<WordListInfo>, builtin: List<WordListInfo>) =
+        (preferred + builtin).distinctBy { it.id }.sortedBy { it.id.lowercase() }
 
     private fun fetchListsFromGitHub(): List<WordListInfo> {
         val api = "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/contents/$LISTS_FOLDER?ref=$GITHUB_BRANCH"
@@ -66,7 +79,7 @@ class OnlineWordRepository(private val context: Context) : WordRepository {
                 )
             }
         }
-        return lists.sortedBy { it.id.lowercase() }
+        return lists
     }
 
     private fun builtinLists(): List<WordListInfo> =
@@ -77,39 +90,59 @@ class OnlineWordRepository(private val context: Context) : WordRepository {
 
     // ---------- Слова одного списка ----------
 
-    override suspend fun loadWords(list: WordListInfo): LoadedWords = withContext(Dispatchers.IO) {
-        val cacheFile = File(cacheDir, list.id)
+    override suspend fun loadWords(list: WordListInfo, useNetwork: Boolean): LoadedWords =
+        withContext(Dispatchers.IO) {
+            val cacheFile = File(cacheDir, list.id)
 
-        // 1. Интернет
-        if (list.url != null) {
+            if (useNetwork && list.url != null) {
+                try {
+                    val bytes = downloadBytes(list.url)
+                    val loaded = readWords(bytes, WordSource.Online)
+                    currentCoroutineContext().ensureActive()
+                    saveCache(cacheFile, bytes)
+                    return@withContext loaded
+                } catch (e: IOException) {
+                    Log.w(TAG, "Не удалось скачать ${list.id}", e)
+                }
+            }
+
+            if (cacheFile.exists()) {
+                try {
+                    return@withContext readWords(cacheFile.readBytes(), WordSource.Cache)
+                } catch (e: IOException) {
+                    Log.w(TAG, "Не удалось прочитать сохранённый список ${list.id}", e)
+                }
+            }
+
+            if (builtinLists().any { it.id == list.id }) {
+                val bytes = context.assets.open("$ASSETS_FOLDER/${list.id}").use { it.readBytes() }
+                return@withContext readWords(bytes, WordSource.Builtin)
+            }
+
+            throw IOException("Список «${list.title}» недоступен. Проверьте подключение и попробуйте снова.")
+        }
+
+    private fun readWords(bytes: ByteArray, source: WordSource): LoadedWords {
+        val parsed = parseWordList(decodeText(bytes))
+        if (parsed.words.size < 2) throw IOException("В файле слишком мало слов: ${parsed.words.size}")
+        return LoadedWords(parsed.words, source, parsed.skippedLines, parsed.type)
+    }
+
+    /** Читатели видят целиком предыдущий или новый файл, в том числе при одновременных загрузках. */
+    private fun saveCache(file: File, bytes: ByteArray) {
+        try {
+            val directory = file.parentFile ?: throw IOException("Не найден каталог кэша")
+            Files.createDirectories(directory.toPath())
+            val temporary = Files.createTempFile(directory.toPath(), "lingua-", ".tmp")
             try {
-                val bytes = downloadBytes(list.url)
-                val parsed = parseWordList(decodeText(bytes))
-                if (parsed.words.size < 2) throw IOException("В файле слишком мало слов: ${parsed.words.size}")
-                cacheFile.writeBytes(bytes)
-                return@withContext LoadedWords(parsed.words, WordSource.Online, parsed.skippedLines, parsed.type)
-            } catch (e: Exception) {
-                Log.w(TAG, "Не удалось скачать ${list.id}: ${e.message}")
+                Files.write(temporary, bytes)
+                Files.move(temporary, file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            } finally {
+                Files.deleteIfExists(temporary)
             }
+        } catch (e: IOException) {
+            Log.w(TAG, "Не удалось сохранить ${file.name}", e)
         }
-
-        // 2. Сохранённая копия
-        if (cacheFile.exists()) {
-            val parsed = parseWordList(decodeText(cacheFile.readBytes()))
-            if (parsed.words.size >= 2) {
-                return@withContext LoadedWords(parsed.words, WordSource.Cache, parsed.skippedLines, parsed.type)
-            }
-        }
-
-        // 3. Встроенный файл с таким же именем
-        val builtin = builtinLists().any { it.id == list.id }
-        if (builtin) {
-            val bytes = context.assets.open("$ASSETS_FOLDER/${list.id}").use { it.readBytes() }
-            val parsed = parseWordList(decodeText(bytes))
-            return@withContext LoadedWords(parsed.words, WordSource.Builtin, parsed.skippedLines, parsed.type)
-        }
-
-        throw IOException("Нет интернета, а этот список ещё ни разу не скачивался")
     }
 
     // ---------- Сеть ----------

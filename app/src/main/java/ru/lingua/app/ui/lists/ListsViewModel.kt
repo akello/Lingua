@@ -2,6 +2,7 @@ package ru.lingua.app.ui.lists
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,6 +38,8 @@ class ListsViewModel(private val repository: WordRepository) : ViewModel() {
                 } else {
                     ListsUiState(isLoading = false, lists = loaded.lists, source = loaded.source)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 ListsUiState(isLoading = false, error = "Не удалось загрузить списки: ${e.message}")
             }

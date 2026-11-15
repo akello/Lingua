@@ -32,7 +32,7 @@ fun InfoBanner(text: String) {
 
 /** Текст плашки, если данные взяты не из интернета. null — если всё скачалось. */
 fun sourceMessage(source: WordSource?, what: String): String? = when (source) {
-    WordSource.Cache -> "Нет связи с сервером — показаны $what, скачанные ранее"
-    WordSource.Builtin -> "Нет связи с сервером — показаны встроенные $what"
+    WordSource.Cache -> "Используются $what, сохранённые на устройстве"
+    WordSource.Builtin -> "Используются встроенные $what"
     else -> null
 }

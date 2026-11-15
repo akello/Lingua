@@ -41,6 +41,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -97,7 +99,13 @@ fun MatchingScreen(viewModel: MatchingViewModel, onBack: () -> Unit) {
                     actions = {
                         // Включить или выключить озвучку
                         IconButton(onClick = viewModel::toggleSound) {
-                            Text(if (soundEnabled) "🔊" else "🔇", fontSize = 20.sp)
+                            Text(
+                                text = if (soundEnabled) "🔊" else "🔇",
+                                fontSize = 20.sp,
+                                modifier = Modifier.clearAndSetSemantics {
+                                    contentDescription = if (soundEnabled) "Выключить озвучку ответов" else "Включить озвучку ответов"
+                                },
+                            )
                         }
                         // Заново скачать слова (например, после правки файла на GitHub)
                         IconButton(onClick = viewModel::load, enabled = !state.isLoading) {
@@ -116,10 +124,11 @@ fun MatchingScreen(viewModel: MatchingViewModel, onBack: () -> Unit) {
                 when {
                     state.isLoading -> CircularProgressIndicator()
                     state.error != null -> ErrorView(state.error!!, onRetry = viewModel::load)
+                    viewModel.mode == ExerciseMode.Listening && speechReady == null -> CircularProgressIndicator()
                     else -> MatchingBoard(
                         state = state,
                         stars = progress.stars,
-                        mode = viewModel.mode,
+                        hideEnglish = viewModel.mode == ExerciseMode.Listening && speechReady == true,
                         showSpeechWarning = (soundEnabled || viewModel.mode == ExerciseMode.Listening) && speechReady == false,
                         onLeftClick = viewModel::onLeftClick,
                         onRightClick = viewModel::onRightClick,
@@ -135,7 +144,7 @@ fun MatchingScreen(viewModel: MatchingViewModel, onBack: () -> Unit) {
 private fun MatchingBoard(
     state: MatchingUiState,
     stars: Int,
-    mode: ExerciseMode,
+    hideEnglish: Boolean,
     showSpeechWarning: Boolean,
     onLeftClick: (Int) -> Unit,
     onRightClick: (Int) -> Unit,
@@ -203,7 +212,7 @@ private fun MatchingBoard(
                 matched = state.matched,
                 onClick = onRightClick,
                 // В режиме «Слушай и выбирай» английское слово прячем до верного ответа
-                hideUntilMatched = mode == ExerciseMode.Listening,
+                hideUntilMatched = hideEnglish,
                 modifier = Modifier.weight(1f),
             )
         }

@@ -45,7 +45,8 @@ data class LoadedWords(
  */
 interface WordRepository {
     suspend fun loadLists(): LoadedLists
-    suspend fun loadWords(list: WordListInfo): LoadedWords
+    /** При useNetwork = false читает только сохранённую копию или встроенный список. */
+    suspend fun loadWords(list: WordListInfo, useNetwork: Boolean = true): LoadedWords
 }
 
 /** «01_Животные.txt» → «Животные». Цифры в начале имени нужны только для порядка. */

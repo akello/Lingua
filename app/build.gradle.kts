@@ -10,13 +10,13 @@ plugins {
 val appVersionCode = 10
 val appVersionName = "1.0"
 
-// Имя готовых файлов: lingua-0.5-release.apk и lingua-0.5-debug.apk
+// Имя готовых файлов включает текущую версию.
 base {
     archivesName.set("lingua-$appVersionName")
 }
 
 // Ключ для подписи берём из файла keystore.properties, который лежит рядом с проектом
-// и НЕ попадает на GitHub. Если файла нет, релиз подписывается временным debug-ключом.
+// и не попадает в Git. Если файла нет, release APK остаётся неподписанным.
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) {
@@ -51,10 +51,8 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = if (hasReleaseKey) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            if (hasReleaseKey) {
+                signingConfig = signingConfigs.getByName("release")
             }
         }
     }
@@ -85,4 +83,5 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.core)
     debugImplementation(libs.androidx.ui.tooling)
+    testImplementation(libs.junit)
 }
