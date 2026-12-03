@@ -37,11 +37,11 @@ class Speaker(context: Context) {
     }
 
     /** Произносит несколько слов подряд, например обе половины пары. */
-    fun speakAll(vararg texts: String) {
+    fun speakAll(vararg texts: String, wholePhrase: Boolean = false) {
         if (_isReady.value != true) return
         var first = true
         for (text in texts) {
-            val word = text.substringBefore(",").trim()
+            val word = (if (wholePhrase) text else text.substringBefore(",")).trim()
             if (word.isEmpty()) continue
             val mode = if (first) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
             engine.speak(word, mode, null, word)
@@ -50,5 +50,5 @@ class Speaker(context: Context) {
     }
 
     /** Произносит слово. Если переводов несколько («key, clue»), читает первый. */
-    fun speak(text: String) = speakAll(text)
+    fun speak(text: String, wholePhrase: Boolean = false) = speakAll(text, wholePhrase = wholePhrase)
 }

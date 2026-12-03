@@ -147,14 +147,14 @@ fun ListsScreen(
                                         style = MaterialTheme.typography.titleMedium,
                                     )
                                     Spacer(Modifier.height(12.dp))
-                                    // Один список — два способа потренироваться
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    // Режимы упражнения для выбранного списка
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         ExerciseMode.entries.forEach { mode ->
                                             FilledTonalButton(
                                                 onClick = { onListClick(list, mode) },
-                                                modifier = Modifier.weight(1f),
+                                                modifier = Modifier.fillMaxWidth(),
                                             ) {
-                                                Text("${mode.emoji} ${mode.shortTitle}", maxLines = 1)
+                                                Text("${mode.emoji} ${mode.title}", maxLines = 1)
                                             }
                                         }
                                     }

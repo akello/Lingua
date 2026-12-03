@@ -38,10 +38,15 @@ class ProgressRepository(context: Context) {
     val levelUp: StateFlow<Rank?> = _levelUp.asStateFlow()
 
     init {
-        // При смене правил начисления прогресс начинается заново: старые звёзды
-        // зарабатывались по другой шкале, и сравнивать их с новой было бы нечестно.
-        if (prefs.getInt(KEY_VERSION, 0) < DATA_VERSION) {
-            prefs.edit().clear().putInt(KEY_VERSION, DATA_VERSION).apply()
+        val storedVersion = prefs.getInt(KEY_VERSION, 0)
+        if (storedVersion < DATA_VERSION) {
+            val editor = prefs.edit().putInt(KEY_VERSION, DATA_VERSION)
+            if (storedVersion == 0 && prefs.contains(KEY_RANK)) {
+                // В 0.5 звания хранились в другом порядке. Сопоставляем их по животным.
+                val oldRank = prefs.getInt(KEY_RANK, 0)
+                editor.putInt(KEY_RANK, LEGACY_RANK_INDICES.getOrElse(oldRank) { 0 })
+            }
+            editor.apply()
         }
         _progress.value = read()
     }
@@ -156,8 +161,8 @@ class ProgressRepository(context: Context) {
     }
 
     private companion object {
-        /** Поднимите это число, если снова меняете шкалу: прогресс обнулится один раз. */
         const val DATA_VERSION = 2
+        val LEGACY_RANK_INDICES = intArrayOf(0, 1, 2, 3, 5, 6, 7, 9, 10, 13, 16)
 
         const val KEY_VERSION = "data_version"
         const val KEY_STARS = "stars"

@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Lingua — слова уроков",
+  "short_name": "Lingua",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f6ef",
+  "theme_color": "#f8f6ef",
+  "icons": [
+    {"src": "./icons/lingua-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "./icons/lingua-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

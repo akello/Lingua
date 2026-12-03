@@ -125,6 +125,15 @@ fun MatchingScreen(viewModel: MatchingViewModel, onBack: () -> Unit) {
                     state.isLoading -> CircularProgressIndicator()
                     state.error != null -> ErrorView(state.error!!, onRetry = viewModel::load)
                     viewModel.mode == ExerciseMode.Listening && speechReady == null -> CircularProgressIndicator()
+                    viewModel.mode == ExerciseMode.Writing -> WritingBoard(
+                        state = state,
+                        stars = progress.stars,
+                        onAnswerChange = viewModel::changeWrittenAnswer,
+                        onCheck = viewModel::checkWrittenAnswer,
+                        onNext = viewModel::nextWrittenWord,
+                        onSkip = viewModel::skipWrittenWord,
+                        onNextRound = viewModel::nextRound,
+                    )
                     else -> MatchingBoard(
                         state = state,
                         stars = progress.stars,

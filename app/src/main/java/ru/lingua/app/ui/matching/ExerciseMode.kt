@@ -6,5 +6,7 @@ enum class ExerciseMode(val title: String, val shortTitle: String, val emoji: St
     Matching("Соедини слова", "Соедини", "🔤"),
 
     /** Английские слова скрыты: слушаем произношение и выбираем перевод. */
+    Writing("Напиши перевод", "Напиши", "✍️"),
+
     Listening("Слушай и выбирай", "Слушай", "🔊"),
 }

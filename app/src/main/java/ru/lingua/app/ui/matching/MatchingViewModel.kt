@@ -12,8 +12,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.lingua.app.data.WordListInfo
 import ru.lingua.app.data.WordPair
-import ru.lingua.app.data.WordRepository
+import ru.lingua.app.data.LoadedWords
 import ru.lingua.app.data.WordSource
+import ru.lingua.app.game.isWrittenAnswerCorrect
 import ru.lingua.app.game.Progress
 import ru.lingua.app.game.ProgressRepository
 import ru.lingua.app.game.SettingsRepository
@@ -35,10 +36,13 @@ data class MatchingUiState(
     val source: WordSource? = null,               // откуда взялись слова
     val skippedLines: Int = 0,                     // строки файла, которые не удалось разобрать
     val round: Int = 0,
+    val writtenAnswer: String = "",
+    val writingFeedback: Boolean? = null,
     val leftCards: List<WordCard> = emptyList(),   // русские слова
     val rightCards: List<WordCard> = emptyList(),  // английские слова
     val selectedLeft: Int? = null,                 // pairId выбранной карточки слева
     val selectedRight: Int? = null,                // pairId выбранной карточки справа
+    val skipped: Set<Int> = emptySet(),
     val matched: Set<Int> = emptySet(),            // уже угаданные пары
     val wrongLeft: Int? = null,                    // неверная попытка (подсвечиваем красным)
     val wrongRight: Int? = null,
@@ -49,7 +53,7 @@ data class MatchingUiState(
     val scoreEvent: ScoreEvent? = null,
 ) {
     val isRoundComplete: Boolean
-        get() = leftCards.isNotEmpty() && matched.size == leftCards.size
+        get() = leftCards.isNotEmpty() && matched.size + skipped.size == leftCards.size
 }
 
 /**
@@ -57,12 +61,13 @@ data class MatchingUiState(
  * ViewModel переживает поворот экрана, поэтому прогресс не теряется.
  */
 class MatchingViewModel(
-    private val repository: WordRepository,
+    private val loadWords: suspend () -> LoadedWords,
     private val progressRepository: ProgressRepository,
     private val settingsRepository: SettingsRepository,
     private val speaker: Speaker,
     val list: WordListInfo,                        // какой список слов тренируем
     val mode: ExerciseMode,                        // как тренируем
+    private val wholePhrase: Boolean = false,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(MatchingUiState())
@@ -94,9 +99,9 @@ class MatchingViewModel(
         queue = ArrayDeque()
         loadJob = viewModelScope.launch {
             try {
-                val loaded = repository.loadWords(list)
+                val loaded = loadWords()
                 allWords = loaded.words
-                if (allWords.size < 2) {
+                if (allWords.isEmpty()) {
                     _state.value = MatchingUiState(isLoading = false, error = "В списке слишком мало слов")
                 } else {
                     _state.update { it.copy(source = loaded.source, skippedLines = loaded.skippedLines) }
@@ -142,6 +147,53 @@ class MatchingViewModel(
                 rightCards = words.map { w -> WordCard(w.id, w.en) }.shuffled(),
             )
         }
+    }
+
+    fun changeWrittenAnswer(text: String) {
+        if (_state.value.writingFeedback == true) return
+        _state.update { it.copy(writtenAnswer = text, writingFeedback = null) }
+    }
+
+    fun checkWrittenAnswer() {
+        val s = _state.value
+        if (mode != ExerciseMode.Writing || s.writingFeedback != null || s.writtenAnswer.isBlank()) return
+        val card = s.leftCards.firstOrNull { it.pairId !in s.matched && it.pairId !in s.skipped } ?: return
+        val expected = s.rightCards.first { it.pairId == card.pairId }.text
+        if (isWrittenAnswerCorrect(s.writtenAnswer, expected)) {
+            onCorrect(s, card.pairId, playedPrompt = false)
+            _state.update { it.copy(writingFeedback = true, selectedLeft = card.pairId) }
+        } else {
+            val lost = progressRepository.addWrong()
+            _state.value = s.copy(
+                writingFeedback = false,
+                mistakes = s.mistakes + 1,
+                streak = 0,
+                scoreEvent = if (lost > 0) ScoreEvent(++eventCounter, "−$lost", false) else s.scoreEvent,
+            )
+        }
+    }
+
+    fun skipWrittenWord() {
+        val s = _state.value
+        if (mode != ExerciseMode.Writing || s.writingFeedback == true || s.isRoundComplete) return
+        val card = s.leftCards.firstOrNull { it.pairId !in s.matched && it.pairId !in s.skipped } ?: return
+        allWords.firstOrNull { it.id == card.pairId }?.let { queue.addFirst(it) }
+        val updated = s.copy(
+            skipped = s.skipped + card.pairId,
+            writtenAnswer = "",
+            writingFeedback = null,
+            selectedLeft = null,
+            streak = 0,
+        )
+        if (updated.isRoundComplete) {
+            progressRepository.completeRound(perfect = false, multiplier = s.starMultiplier)
+        }
+        _state.value = updated
+    }
+
+    fun nextWrittenWord() {
+        if (_state.value.writingFeedback != true) return
+        _state.update { it.copy(writtenAnswer = "", writingFeedback = null, selectedLeft = null) }
     }
 
     fun onLeftClick(pairId: Int) = onCardClick(pairId, isLeft = true)
@@ -197,7 +249,7 @@ class MatchingViewModel(
             scoreEvent = ScoreEvent(++eventCounter, text, positive = true),
         )
         if (newState.isRoundComplete) {
-            val bonus = progressRepository.completeRound(perfect = newState.mistakes == 0, multiplier = s.starMultiplier)
+            val bonus = progressRepository.completeRound(perfect = newState.mistakes == 0 && newState.skipped.isEmpty(), multiplier = s.starMultiplier)
             newState = newState.copy(roundBonus = bonus)
         }
         _state.value = newState
@@ -207,7 +259,7 @@ class MatchingViewModel(
     private fun say(s: MatchingUiState, pairId: Int, force: Boolean = false) {
         if (!force && !soundEnabled.value) return
         val word = s.rightCards.find { it.pairId == pairId }?.text ?: return
-        speaker.speak(word)
+        speaker.speak(word, wholePhrase = wholePhrase)
     }
 
     private fun onWrong(s: MatchingUiState, left: Int, right: Int) {
