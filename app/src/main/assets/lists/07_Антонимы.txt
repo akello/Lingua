@@ -1,6 +1,7 @@
 # тип: антонимы
 # Антонимы: пары противоположных слов.
-# Только слова из Linguaphone Children's English, Topic Book 1-2 (Weeks 1-8).
+# Слова из Linguaphone Children's English: Weeks 1-8 и словарь уроков 9.2-13.2.
+# Новые пары учитывают значения слов в lessons/vocabulary.tsv; слова без подходящей пары не включены.
 # У глаголов частица to убрана, чтобы на карточке было одно слово.
 stop — go
 big — small
@@ -19,3 +20,12 @@ quickly — slowly
 here — there
 smile — frown
 always — never
+
+# Дополнение по словам уроков 9.2-13.2. В паре могут быть слова прежних уроков.
+new — old
+quick — slow
+hate — like
+come — go
+silly — clever
+hard — soft
+horrible — wonderful

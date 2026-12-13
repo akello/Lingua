@@ -1,6 +1,7 @@
 # тип: синонимы
 # Синонимы: пары близких по смыслу слов.
-# Только слова из Linguaphone Children's English, Topic Book 1-2 (Weeks 1-8).
+# Слова из Linguaphone Children's English: Weeks 1-8 и словарь уроков 9.2-13.2.
+# Новые пары учитывают значения слов в lessons/vocabulary.tsv; слова без подходящей пары не включены.
 # У глаголов частица to убрана, чтобы на карточке было одно слово.
 car — machine
 end — finish
@@ -14,3 +15,19 @@ moment — minute
 all — everyone
 certainly — really
 quickly — fast
+
+# Дополнение по словам уроков 9.2-13.2. В паре могут быть слова прежних уроков.
+# battle — fight: «сражаться»; great/wonderful/lovely/nice/fine: положительная оценка.
+quick — fast
+say — speak
+battle — fight
+come in — go into
+great — wonderful
+great — lovely
+great — nice
+great — fine
+wonderful — lovely
+wonderful — nice
+wonderful — fine
+lovely — fine
+nice — fine
