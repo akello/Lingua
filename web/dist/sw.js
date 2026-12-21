@@ -1,6 +1,6 @@
-const cacheName = "lingua-lessons-v7";
+const cacheName = "lingua-lessons-v8";
 const files = [
-  "./index.html", "./style.css?v=20261203-session", "./core.js?v=20261203-session", "./app.js?v=20261203-session", "./vocabulary.tsv",
+  "./index.html", "./style.css?v=semester2-v1", "./core.js?v=semester2-v1", "./app.js?v=semester2-v1", "./vocabulary.tsv",
   "./manifest.webmanifest", "./icons/lingua-192.png", "./icons/lingua-512.png",
 ];
 const shell = new URL("./index.html", self.location).href;

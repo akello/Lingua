@@ -1,4 +1,4 @@
-import { skipWritten, isRoundComplete, answerWritten, answerPair, lessonStats, parseVocabulary, emptyProgress, startRound } from "./core.js?v=20261203-session";
+import { lessonTabTitle, lessonTitle, skipWritten, isRoundComplete, answerWritten, answerPair, lessonStats, parseVocabulary, emptyProgress, startRound } from "./core.js?v=semester2-v1";
 
 const main = document.querySelector("#main");
 const score = document.querySelector("#score");
@@ -97,7 +97,7 @@ function renderLessons() {
     const current = number === lesson;
     return `<button class="lesson-link" type="button" data-lesson="${number}" aria-pressed="${current}">
       <span class="lesson-tile" aria-hidden="true">${done === entries.length ? "✓" : '<span class="mini-book"></span>'}</span>
-      <span class="lesson-name">Урок ${number}</span>
+      <span class="lesson-name">${lessonTabTitle(number)}</span>
       <span class="lesson-count">${done}/${entries.length}</span>
     </button>`;
   }).join("");
@@ -115,7 +115,7 @@ function renderLessons() {
       <div class="lesson-content">
         <section class="hero" aria-labelledby="lesson-title">
           <div class="hero-content">
-            <h2 id="lesson-title">Урок ${lesson}</h2>
+            <h2 id="lesson-title">${lessonTitle(lesson)}</h2>
             <p>Сопоставлено <strong>${count} из ${words.length}</strong></p>
             <progress class="lesson-meter" aria-label="Сопоставлено слов" value="${count}" max="${words.length}"></progress>
             <button class="primary-button" type="button" data-action="play">${canResume ? "Продолжить игру" : "Соедини слова"} <span aria-hidden="true">→</span></button>
@@ -157,7 +157,7 @@ function renderGame() {
 
   main.innerHTML = `
     <div class="game">
-      <button class="back-button" type="button" data-action="back"><span aria-hidden="true">←</span> К уроку ${lesson}</button>
+      <button class="back-button" type="button" data-action="back"><span aria-hidden="true">←</span> ${lessonTitle(lesson).replace("Урок", "К уроку")}</button>
       <section class="game-heading">
         <h1 id="game-title" tabindex="-1">Соедини слова</h1>
         <p>Нажми на слово и его перевод.</p>
@@ -186,7 +186,7 @@ function renderWriting() {
   const word = lessons.get(lesson)[id];
   main.innerHTML = `
     <div class="game">
-      <button class="back-button" type="button" data-action="back">К уроку ${lesson}</button>
+      <button class="back-button" type="button" data-action="back">${lessonTitle(lesson).replace("Урок", "К уроку")}</button>
       <section class="game-heading">
         <h1 id="game-title" tabindex="-1">Напиши перевод</h1>
         <p>Введи английский перевод русского термина.</p>

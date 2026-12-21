@@ -3,7 +3,7 @@ export function parseVocabulary(text) {
   for (const line of text.split(/\r?\n/)) {
     if (!line.trim() || line.startsWith("#")) continue;
     const [lesson, en, ru, ...extra] = line.split("\t").map(field => field.trim());
-    if (!/^\d+\.\d+$/.test(lesson) || !en || !ru || extra.length) {
+    if (!/^(?:[1-9]\d*\.)?[1-9]\d*\.[1-9]\d*$/.test(lesson) || !en || !ru || extra.length) {
       throw new Error("Некорректная строка словаря");
     }
     if (!lessons.has(lesson)) lessons.set(lesson, []);
@@ -115,7 +115,8 @@ export function isWrittenAnswerCorrect(answer, expected) {
   const normalize = text => text.toLowerCase().replace(/[’‘]/g, "'")
     .replace(/[^\p{L}\p{N}'\s-]/gu, " ").trim().replace(/\s+/g, " ");
   const actual = normalize(answer);
-  return actual.length > 0 && [expected, ...expected.split(/[,;/]/)]
+  const separators = /[.!?]/.test(expected) ? /[;/]/ : /[,;/]/;
+  return actual.length > 0 && [expected, ...expected.split(separators)]
     .some(variant => normalize(variant) === actual);
 }
 
@@ -158,4 +159,14 @@ export function skipWritten(progress, lesson) {
   if (isRoundComplete(round)) stats.completed++;
   progress.lessons[lesson] = stats;
   return true;
+}
+
+export function lessonTitle(number) {
+  const parts = number.split(".");
+  return parts.length === 3 ? `Урок ${parts[1]}.${parts[2]} · ${parts[0]} семестр` : `Урок ${number}`;
+}
+
+export function lessonTabTitle(number) {
+  const parts = number.split(".");
+  return parts.length === 3 ? `${parts[0]} сем. · ${parts[1]}.${parts[2]}` : lessonTitle(number);
 }

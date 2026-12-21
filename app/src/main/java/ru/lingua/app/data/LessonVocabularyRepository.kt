@@ -8,9 +8,21 @@ data class LessonVocabulary(val number: String, val words: List<WordPair>)
 
 fun lessonListInfo(number: String) = WordListInfo(
     id = "lesson-$number",
-    title = "Урок $number",
+    title = lessonTitle(number),
     url = null,
 )
+
+/** Старые номера Week.Class остаются прежними, новые содержат Semester.Week.Class. */
+fun lessonTitle(number: String): String {
+    val parts = number.split('.')
+    return if (parts.size == 3) "Урок ${parts[1]}.${parts[2]} · ${parts[0]} семестр"
+    else "Урок $number"
+}
+
+fun lessonTabTitle(number: String): String {
+    val parts = number.split('.')
+    return if (parts.size == 3) "${parts[0]} сем. · ${parts[1]}.${parts[2]}" else lessonTitle(number)
+}
 
 class LessonVocabularyRepository(context: Context) {
     private val assets = context.applicationContext.assets
@@ -45,4 +57,4 @@ internal fun parseLessonVocabulary(lines: Sequence<String>): List<LessonVocabula
     return wordsByLesson.map { (number, words) -> LessonVocabulary(number, words) }
 }
 
-private val LESSON_NUMBER = Regex("""[1-9]\d*\.[1-9]\d*""")
+private val LESSON_NUMBER = Regex("""(?:[1-9]\d*\.)?[1-9]\d*\.[1-9]\d*""")

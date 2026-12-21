@@ -57,7 +57,7 @@ h1 { font-size: clamp(35px, 5vw, 56px); line-height: 1.08; letter-spacing: -.055
 .lesson-picker h2 { font-size: 16px; padding: 4px 9px 12px; }
 .lesson-links { display: grid; gap: 4px; }
 .lesson-link {
-  display: grid; grid-template-columns: 30px 1fr auto; gap: 9px; align-items: center;
+  display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 9px; align-items: center;
   text-align: left; width: 100%; min-height: 44px; padding: 5px 8px;
   border: 1px solid transparent; border-radius: 12px; background: transparent;
 }
@@ -70,7 +70,7 @@ h1 { font-size: clamp(35px, 5vw, 56px); line-height: 1.08; letter-spacing: -.055
 .lesson-link[aria-pressed="true"] .lesson-tile { background: var(--purple); color: #fff; }
 .mini-book { width: 12px; height: 13px; border: 1.5px solid currentColor; border-radius: 3px 2px 2px 3px; position: relative; }
 .mini-book::before { content: ""; position: absolute; width: 5px; height: 1.5px; background: currentColor; top: 4px; left: 2px; }
-.lesson-name { font-size: 14px; font-weight: 700; white-space: nowrap; }
+.lesson-name { font-size: 14px; font-weight: 700; white-space: normal; line-height: 1.35; }
 .lesson-count { font-size: 12px; color: var(--secondary); font-variant-numeric: tabular-nums; }
 
 .hero {

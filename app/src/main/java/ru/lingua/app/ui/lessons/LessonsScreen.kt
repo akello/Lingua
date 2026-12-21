@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ru.lingua.app.data.lessonTabTitle
 import ru.lingua.app.ui.matching.ExerciseMode
 import ru.lingua.app.game.Rank
 import ru.lingua.app.game.Speaker
@@ -66,7 +67,7 @@ fun LessonsScreen(
                             Tab(
                                 selected = item.number == lesson.number,
                                 onClick = { onSelect(item.number) },
-                                text = { Text("Урок ${item.number}") },
+                                text = { Text(lessonTabTitle(item.number)) },
                             )
                         }
                     }

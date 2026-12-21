@@ -7,8 +7,8 @@ plugins {
 }
 
 // Версия приложения. Поднимайте перед каждым обновлением: versionCode — на 1, versionName — как удобно.
-val appVersionCode = 13
-val appVersionName = "2.2"
+val appVersionCode = 14
+val appVersionName = "2.3"
 
 // Имя готовых файлов включает текущую версию.
 base {

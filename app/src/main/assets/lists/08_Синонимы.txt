@@ -1,6 +1,6 @@
 # тип: синонимы
 # Синонимы: пары близких по смыслу слов.
-# Слова из Linguaphone Children's English: Weeks 1-8 и словарь уроков 9.2-13.2.
+# Слова из Linguaphone Children's English: Weeks 1-8 и словари уроков 9.2-13.2 первого семестра, 1.1-7.2 второго семестра.
 # Новые пары учитывают значения слов в lessons/vocabulary.tsv; слова без подходящей пары не включены.
 # У глаголов частица to убрана, чтобы на карточке было одно слово.
 car — machine
@@ -31,3 +31,32 @@ wonderful — nice
 wonderful — fine
 lovely — fine
 nice — fine
+
+# Второй семестр, Weeks 1-7. Пары из разделов Synonyms/Antonyms и равнозначных форм Active Vocabulary.
+# pp. 14/24: little/small/baby; p. 69: beautiful/nice/lovely/wonderful; p. 79/90: everyone/everybody.
+# p. 97/109: father/Dad/Daddy, mother/Mum/Mummy, sitting-room/living-room, stupid/silly, terrible/horrible.
+# p. 124/150: go by/go past, glad/happy, wish/want, bad/horrible. Остальные — равнозначные формы и полные группы.
+little — small
+little — baby
+small — baby
+beautiful — nice
+beautiful — lovely
+beautiful — wonderful
+everyone — everybody
+father — Dad
+father — Daddy
+Dad — Daddy
+mother — Mum
+mother — Mummy
+Mum — Mummy
+sitting-room — living-room
+stupid — silly
+terrible — horrible
+go by — go past
+glad — happy
+wish — want
+bad — horrible
+bad — terrible
+anyway — anyhow
+someone — somebody
+hanky — hankie

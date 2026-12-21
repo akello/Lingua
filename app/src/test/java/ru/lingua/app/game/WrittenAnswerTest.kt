@@ -14,4 +14,14 @@ class WrittenAnswerTest {
         assertFalse(isWrittenAnswerCorrect("cats", "cat"))
         assertFalse(isWrittenAnswerCorrect("!!!", "cat"))
     }
+
+    @Test
+    fun commasInsideSentencesDoNotAcceptFragments() {
+        assertTrue(isWrittenAnswerCorrect("Please tell me Ned", "Please, tell me, Ned."))
+        assertFalse(isWrittenAnswerCorrect("Please", "Please, tell me, Ned."))
+        assertFalse(isWrittenAnswerCorrect("sir", "That's enough, sir!"))
+        assertTrue(isWrittenAnswerCorrect("Mummy", "Mum, Mummy"))
+        assertTrue(isWrittenAnswerCorrect("knock on the door", "knock at the door, knock on the door"))
+    }
+
 }

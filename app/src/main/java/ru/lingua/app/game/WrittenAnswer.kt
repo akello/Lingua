@@ -6,7 +6,9 @@ import java.util.Locale
 fun isWrittenAnswerCorrect(answer: String, expected: String): Boolean {
     val normalized = normalizeWrittenAnswer(answer)
     if (normalized.isEmpty()) return false
-    val variants = listOf(expected) + expected.split(Regex("[,;/]"))
+    // Запятая в предложении («Please, tell me, Ned.») не разделяет варианты ответа.
+    val separators = if (expected.any { it in ".!?" }) Regex("[;/]") else Regex("[,;/]")
+    val variants = listOf(expected) + expected.split(separators)
     return variants.any { normalizeWrittenAnswer(it) == normalized }
 }
 

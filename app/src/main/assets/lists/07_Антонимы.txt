@@ -1,6 +1,6 @@
 # тип: антонимы
 # Антонимы: пары противоположных слов.
-# Слова из Linguaphone Children's English: Weeks 1-8 и словарь уроков 9.2-13.2.
+# Слова из Linguaphone Children's English: Weeks 1-8 и словари уроков 9.2-13.2 первого семестра, 1.1-7.2 второго семестра.
 # Новые пары учитывают значения слов в lessons/vocabulary.tsv; слова без подходящей пары не включены.
 # У глаголов частица to убрана, чтобы на карточке было одно слово.
 stop — go
@@ -29,3 +29,24 @@ come — go
 silly — clever
 hard — soft
 horrible — wonderful
+
+# Второй семестр, Weeks 1-7. Пары из разделов Synonyms/Antonyms и равнозначных форм Active Vocabulary.
+# p. 14/24: run into/run out of, big/little; p. 46: dry/wet; p. 69: right/wrong.
+# pp. 98/109: open/closed, stupid/clever, happy/sad; p. 124: bad/good, fat/thin, glad/sad.
+# pp. 150/176: far/near, give/take, late/early. Дополнительно: sit down/stand up, black/white.
+run into — run out of
+big — little
+big — baby
+give — take
+dry — wet
+right — wrong
+open — closed
+stupid — clever
+happy — sad
+bad — good
+fat — thin
+glad — sad
+far — near
+late — early
+sit down — stand up
+black — white
